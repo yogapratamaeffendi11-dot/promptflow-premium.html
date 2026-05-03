@@ -1,0 +1,1419 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PromptFlow Labs — Engineer Better Prompts. Ship Faster AI.</title>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,300;12..96,400;12..96,500;12..96,600&family=Plus+Jakarta+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+/* ─────────────────────────────────────────────────
+   DESIGN TOKENS
+───────────────────────────────────────────────── */
+:root {
+  --bg:        #07090F;
+  --bg-2:      #0B0E1A;
+  --bg-3:      #0F1220;
+  --surface:   rgba(255,255,255,0.03);
+  --surface-2: rgba(255,255,255,0.05);
+  --border:    rgba(255,255,255,0.07);
+  --border-2:  rgba(255,255,255,0.10);
+  --accent:    #7C3AED;
+  --accent-dim: rgba(124,58,237,0.18);
+  --cyan:      #0EA5E9;
+  --cyan-dim:  rgba(14,165,233,0.15);
+  --white:     #F0F4FF;
+  --muted:     #6B7585;
+  --muted-2:   #9AA3B5;
+  --radius-sm: 10px;
+  --radius:    14px;
+  --radius-lg: 20px;
+  --radius-xl: 26px;
+}
+
+/* ─────────────────────────────────────────────────
+   RESET & BASE
+───────────────────────────────────────────────── */
+*, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+html { scroll-behavior: smooth; font-size: 16px; }
+
+body {
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  background: var(--bg);
+  color: var(--white);
+  overflow-x: hidden;
+  -webkit-font-smoothing: antialiased;
+  cursor: none;
+}
+
+/* ─────────────────────────────────────────────────
+   CUSTOM CURSOR
+───────────────────────────────────────────────── */
+#cur { width: 8px; height: 8px; background: var(--white); border-radius: 50%; position: fixed; top: 0; left: 0; pointer-events: none; z-index: 9999; transition: transform .18s ease, background .2s, width .2s, height .2s; }
+#cur-ring { width: 32px; height: 32px; border: 1px solid rgba(255,255,255,0.2); border-radius: 50%; position: fixed; top: 0; left: 0; pointer-events: none; z-index: 9998; transition: transform .5s cubic-bezier(.23,1,.32,1); }
+
+/* ─────────────────────────────────────────────────
+   BACKGROUND — SINGLE RADIAL ACCENT
+───────────────────────────────────────────────── */
+.bg-radial {
+  position: fixed; top: -30vh; left: 50%; transform: translateX(-50%);
+  width: 900px; height: 700px;
+  background: radial-gradient(ellipse at center, rgba(109,40,217,0.09) 0%, transparent 70%);
+  pointer-events: none; z-index: 0;
+}
+
+/* Subtle grain texture */
+body::after {
+  content: '';
+  position: fixed; inset: 0;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.75' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='300' height='300' filter='url(%23g)' opacity='0.03'/%3E%3C/svg%3E");
+  pointer-events: none; z-index: 1; opacity: 1;
+}
+
+/* ─────────────────────────────────────────────────
+   LAYOUT
+───────────────────────────────────────────────── */
+section { position: relative; z-index: 2; }
+.container { max-width: 1140px; margin: 0 auto; padding: 0 28px; }
+
+/* ─────────────────────────────────────────────────
+   NAVBAR
+───────────────────────────────────────────────── */
+nav {
+  position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+  padding: 0 28px;
+}
+nav.scrolled {
+  background: rgba(7,9,15,0.82);
+  backdrop-filter: blur(24px) saturate(160%);
+  border-bottom: 1px solid var(--border);
+}
+.nav-inner {
+  max-width: 1140px; margin: 0 auto;
+  display: flex; align-items: center; justify-content: space-between;
+  height: 68px;
+}
+.logo {
+  font-family: 'Bricolage Grotesque', sans-serif;
+  font-weight: 600; font-size: 1.05rem;
+  color: var(--white); text-decoration: none;
+  letter-spacing: -0.02em; display: flex; align-items: center; gap: 9px;
+}
+.logo-mark {
+  width: 26px; height: 26px; border-radius: 7px;
+  background: linear-gradient(135deg, #6D28D9, #0EA5E9);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 0.75rem; font-weight: 700; color: #fff;
+}
+.nav-links { display: flex; gap: 32px; list-style: none; }
+.nav-links a {
+  color: var(--muted); text-decoration: none; font-size: 0.875rem;
+  font-weight: 400; transition: color .2s; letter-spacing: 0.005em;
+}
+.nav-links a:hover { color: var(--white); }
+
+.nav-actions { display: flex; align-items: center; gap: 10px; }
+.btn-ghost-sm {
+  background: none; border: none; color: var(--muted-2);
+  font-family: 'Plus Jakarta Sans', sans-serif; font-size: 0.875rem;
+  font-weight: 400; cursor: none; transition: color .2s; padding: 6px 4px;
+}
+.btn-ghost-sm:hover { color: var(--white); }
+.btn-nav {
+  background: var(--white); color: #07090F;
+  border: none; padding: 8px 18px; border-radius: var(--radius-sm);
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-size: 0.85rem; font-weight: 500; cursor: none;
+  transition: opacity .2s, transform .2s;
+}
+.btn-nav:hover { opacity: 0.88; transform: translateY(-1px); }
+
+/* Hamburger */
+.hamburger { display: none; flex-direction: column; gap: 5px; cursor: none; background: none; border: none; padding: 4px; }
+.hamburger span { display: block; width: 22px; height: 1.5px; background: var(--muted-2); border-radius: 2px; transition: all .35s cubic-bezier(.23,1,.32,1); }
+.hamburger.open span:nth-child(1) { transform: translateY(6.5px) rotate(45deg); }
+.hamburger.open span:nth-child(2) { opacity: 0; }
+.hamburger.open span:nth-child(3) { transform: translateY(-6.5px) rotate(-45deg); }
+
+.mobile-menu {
+  position: fixed; top: 68px; left: 0; right: 0;
+  background: rgba(7,9,15,0.97); backdrop-filter: blur(24px);
+  border-bottom: 1px solid var(--border);
+  padding: 28px; z-index: 99;
+  transform: translateY(-8px); opacity: 0; pointer-events: none;
+  transition: all .3s cubic-bezier(.23,1,.32,1);
+}
+.mobile-menu.open { transform: translateY(0); opacity: 1; pointer-events: all; }
+.mobile-menu ul { list-style: none; display: flex; flex-direction: column; gap: 22px; margin-bottom: 28px; }
+.mobile-menu a { color: var(--muted-2); text-decoration: none; font-size: 1rem; }
+.mobile-menu .btn-nav { width: 100%; text-align: center; display: block; padding: 14px; border-radius: var(--radius); }
+
+/* ─────────────────────────────────────────────────
+   HERO
+───────────────────────────────────────────────── */
+.hero { padding: 158px 0 0; text-align: center; overflow: hidden; }
+
+.badge {
+  display: inline-flex; align-items: center; gap: 7px;
+  border: 1px solid var(--border-2);
+  background: var(--surface);
+  padding: 6px 14px 6px 10px; border-radius: 100px;
+  font-size: 0.78rem; font-weight: 400; color: var(--muted-2);
+  margin-bottom: 40px; letter-spacing: 0.01em;
+  animation: fadeUp .7s ease both;
+  backdrop-filter: blur(8px);
+}
+.badge-dot {
+  width: 5px; height: 5px; border-radius: 50%;
+  background: #22C55E; box-shadow: 0 0 6px rgba(34,197,94,0.6);
+  animation: blink 2.4s infinite;
+}
+@keyframes blink { 0%,100%{opacity:1} 50%{opacity:.3} }
+.badge span { color: var(--white); font-weight: 500; }
+
+@keyframes fadeUp { from{opacity:0;transform:translateY(24px)} to{opacity:1;transform:translateY(0)} }
+@keyframes fadeIn { from{opacity:0} to{opacity:1} }
+
+h1 {
+  font-family: 'Bricolage Grotesque', sans-serif;
+  font-size: clamp(2.8rem, 5.5vw, 5rem);
+  font-weight: 500; line-height: 1.08;
+  letter-spacing: -0.035em;
+  color: var(--white);
+  animation: fadeUp .75s .08s ease both;
+}
+h1 em {
+  font-style: italic; font-weight: 300;
+  color: var(--muted-2);
+}
+h1 .u {
+  background: linear-gradient(90deg, #C4B5FD, #7C3AED 50%, #0EA5E9);
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  font-style: normal; font-weight: 600;
+}
+
+.hero-sub {
+  max-width: 520px; margin: 26px auto 44px;
+  font-size: 1rem; color: var(--muted-2); line-height: 1.75;
+  font-weight: 300; animation: fadeUp .75s .16s ease both;
+}
+
+.btn-group { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; animation: fadeUp .75s .24s ease both; }
+
+.btn-primary {
+  background: var(--white); color: #07090F;
+  border: none; padding: 13px 26px; border-radius: var(--radius-sm);
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-size: 0.9rem; font-weight: 500; cursor: none;
+  transition: all .22s; letter-spacing: 0.005em;
+  display: flex; align-items: center; gap: 7px;
+}
+.btn-primary:hover { opacity: 0.88; transform: translateY(-2px); box-shadow: 0 12px 32px rgba(0,0,0,0.35); }
+
+.btn-secondary {
+  background: transparent; color: var(--muted-2);
+  border: 1px solid var(--border-2); padding: 13px 26px; border-radius: var(--radius-sm);
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-size: 0.9rem; font-weight: 400; cursor: none;
+  transition: all .22s; display: flex; align-items: center; gap: 7px;
+  backdrop-filter: blur(8px);
+}
+.btn-secondary:hover { color: var(--white); border-color: rgba(255,255,255,0.18); background: var(--surface-2); transform: translateY(-2px); }
+
+/* ─────────────────────────────────────────────────
+   HERO DASHBOARD MOCKUP — CENTERPIECE
+───────────────────────────────────────────────── */
+.hero-mockup-wrap {
+  margin-top: 72px; position: relative;
+  animation: fadeUp .9s .38s ease both;
+}
+/* Subtle glow under dashboard */
+.hero-mockup-wrap::before {
+  content: '';
+  position: absolute; bottom: -60px; left: 50%; transform: translateX(-50%);
+  width: 70%; height: 120px;
+  background: radial-gradient(ellipse, rgba(109,40,217,0.14) 0%, transparent 70%);
+  pointer-events: none;
+}
+
+.dashboard {
+  background: var(--bg-2);
+  border: 1px solid var(--border-2);
+  border-radius: var(--radius-xl);
+  overflow: hidden;
+  box-shadow:
+    0 0 0 1px rgba(255,255,255,0.04) inset,
+    0 48px 120px rgba(0,0,0,0.6),
+    0 1px 0 rgba(255,255,255,0.06) inset;
+}
+
+/* Title bar */
+.dash-titlebar {
+  display: flex; align-items: center; gap: 10px;
+  padding: 14px 20px;
+  background: rgba(255,255,255,0.02);
+  border-bottom: 1px solid var(--border);
+}
+.tl-dots { display: flex; gap: 6px; }
+.tl-dot { width: 10px; height: 10px; border-radius: 50%; }
+.tl-dot:nth-child(1){ background: #FF5F57; }
+.tl-dot:nth-child(2){ background: #FFBD2E; }
+.tl-dot:nth-child(3){ background: #28C840; }
+.tl-tabs { display: flex; gap: 2px; margin-left: 14px; }
+.tl-tab {
+  padding: 5px 14px; border-radius: 6px; font-size: 0.75rem; color: var(--muted);
+  font-weight: 400; transition: all .2s; cursor: none;
+}
+.tl-tab.active { background: var(--surface-2); color: var(--white); border: 1px solid var(--border); }
+.tl-right { margin-left: auto; display: flex; align-items: center; gap: 10px; }
+.tl-breadcrumb { font-size: 0.72rem; color: var(--muted); font-family: 'Plus Jakarta Sans', monospace; }
+.tl-btn {
+  display: flex; align-items: center; gap: 5px;
+  padding: 5px 12px; border-radius: 6px; font-size: 0.72rem; font-weight: 500;
+  border: 1px solid var(--border-2); background: var(--surface); color: var(--muted-2);
+  cursor: none; transition: all .2s;
+}
+.tl-btn:hover { color: var(--white); border-color: rgba(255,255,255,0.14); }
+.tl-btn.run { background: rgba(109,40,217,0.15); border-color: rgba(109,40,217,0.3); color: #C4B5FD; }
+
+/* Dashboard layout */
+.dash-body { display: grid; grid-template-columns: 200px 1fr 300px; min-height: 440px; }
+
+/* Sidebar */
+.dash-sidebar {
+  border-right: 1px solid var(--border);
+  padding: 16px 0; background: rgba(0,0,0,0.15);
+}
+.dash-sidebar-section { padding: 0 14px; margin-bottom: 20px; }
+.sidebar-label { font-size: 0.65rem; color: var(--muted); letter-spacing: 0.09em; text-transform: uppercase; font-weight: 500; padding: 0 6px; margin-bottom: 6px; }
+.sidebar-item {
+  display: flex; align-items: center; gap: 8px; padding: 7px 8px;
+  border-radius: 7px; font-size: 0.78rem; color: var(--muted-2);
+  transition: all .18s; cursor: none; margin-bottom: 2px;
+}
+.sidebar-item:hover { background: var(--surface); color: var(--white); }
+.sidebar-item.active { background: var(--accent-dim); color: var(--white); }
+.sidebar-item-icon { font-size: 0.85rem; opacity: 0.7; }
+.sidebar-item-badge {
+  margin-left: auto; font-size: 0.62rem; padding: 2px 6px;
+  border-radius: 100px; background: var(--surface-2); color: var(--muted);
+}
+.sidebar-item-badge.live { background: rgba(34,197,94,0.1); color: #4ADE80; }
+.sidebar-divider { height: 1px; background: var(--border); margin: 12px 14px; }
+
+/* Editor pane */
+.dash-editor { border-right: 1px solid var(--border); display: flex; flex-direction: column; }
+.editor-toolbar {
+  display: flex; align-items: center; gap: 8px; padding: 12px 18px;
+  border-bottom: 1px solid var(--border); background: rgba(255,255,255,0.01);
+  flex-shrink: 0;
+}
+.model-pill {
+  display: flex; align-items: center; gap: 6px; padding: 5px 10px;
+  border: 1px solid var(--border-2); border-radius: 6px;
+  font-size: 0.72rem; font-weight: 400; color: var(--muted-2);
+  background: var(--surface); cursor: none; transition: all .2s;
+}
+.model-pill:hover { border-color: rgba(255,255,255,0.15); color: var(--white); }
+.model-dot { width: 6px; height: 6px; border-radius: 50%; }
+.model-dot.claude { background: #F59E0B; }
+.model-dot.gpt { background: #10B981; }
+.model-dot.gem { background: #3B82F6; }
+.version-tag {
+  margin-left: auto; font-size: 0.68rem; color: var(--muted);
+  padding: 3px 8px; border-radius: 5px;
+  border: 1px solid var(--border); background: var(--surface);
+}
+.editor-body { flex: 1; padding: 20px 22px; overflow: hidden; }
+.editor-block { margin-bottom: 16px; }
+.block-label {
+  font-size: 0.65rem; color: var(--muted); letter-spacing: 0.08em;
+  text-transform: uppercase; font-weight: 500; margin-bottom: 8px;
+  display: flex; align-items: center; gap: 6px;
+}
+.block-label::before { content: ''; display: block; width: 4px; height: 4px; border-radius: 50%; background: currentColor; }
+.block-label.sys { color: #A78BFA; }
+.block-label.usr { color: #60A5FA; }
+.block-label.asst { color: #34D399; }
+.editor-code {
+  background: rgba(0,0,0,0.2); border: 1px solid var(--border);
+  border-radius: 8px; padding: 12px 14px;
+  font-size: 0.76rem; font-family: 'SF Mono', 'Fira Code', monospace;
+  color: var(--muted-2); line-height: 1.7;
+}
+.code-kw { color: #A78BFA; }
+.code-var { color: #60A5FA; }
+.code-str { color: #86EFAC; }
+.code-bracket { color: #F59E0B; }
+.var-pill {
+  display: inline-flex; align-items: center; gap: 4px;
+  background: rgba(96,165,250,0.12); border: 1px solid rgba(96,165,250,0.25);
+  color: #93C5FD; padding: 1px 7px; border-radius: 4px; font-size: 0.72rem;
+  font-family: 'SF Mono', monospace;
+}
+
+/* Output pane */
+.dash-output { display: flex; flex-direction: column; }
+.output-header {
+  display: flex; align-items: center; gap: 8px; padding: 12px 16px;
+  border-bottom: 1px solid var(--border); flex-shrink: 0;
+}
+.output-title { font-size: 0.75rem; color: var(--muted-2); font-weight: 500; }
+.output-status { margin-left: auto; display: flex; align-items: center; gap: 5px; font-size: 0.68rem; color: #4ADE80; }
+.output-status-dot { width: 5px; height: 5px; border-radius: 50%; background: #22C55E; animation: blink 2s infinite; }
+.output-body { flex: 1; padding: 16px; }
+.output-bubble {
+  background: rgba(255,255,255,0.03); border: 1px solid var(--border);
+  border-radius: 10px; padding: 13px 14px;
+  font-size: 0.78rem; color: var(--muted-2); line-height: 1.7;
+  margin-bottom: 10px;
+}
+.output-bubble.assistant { background: rgba(109,40,217,0.06); border-color: rgba(109,40,217,0.15); }
+.output-bubble-label { font-size: 0.65rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.07em; margin-bottom: 5px; font-weight: 500; }
+.output-metrics { display: grid; grid-template-columns: repeat(3,1fr); gap: 8px; margin-top: 12px; }
+.output-metric {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: 8px; padding: 9px 10px; text-align: center;
+}
+.output-metric-val { font-size: 0.88rem; font-weight: 600; color: var(--white); font-family: 'Bricolage Grotesque', sans-serif; }
+.output-metric-lbl { font-size: 0.62rem; color: var(--muted); margin-top: 2px; letter-spacing: 0.03em; }
+.output-tabs { display: flex; gap: 0; border-bottom: 1px solid var(--border); }
+.output-tab { padding: 9px 14px; font-size: 0.72rem; color: var(--muted); cursor: none; border-bottom: 1px solid transparent; transition: all .2s; margin-bottom: -1px; }
+.output-tab.active { color: var(--white); border-bottom-color: var(--accent); }
+
+/* Horizontal scroll fade */
+.hero-mockup-wrap { overflow: hidden; }
+
+/* ─────────────────────────────────────────────────
+   SOCIAL PROOF
+───────────────────────────────────────────────── */
+.social-proof { padding: 80px 0 56px; }
+.social-proof-label {
+  text-align: center; font-size: 0.72rem; color: var(--muted);
+  letter-spacing: 0.12em; text-transform: uppercase; margin-bottom: 32px; font-weight: 400;
+}
+.logos { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 48px; }
+.logo-item {
+  font-family: 'Bricolage Grotesque', sans-serif; font-weight: 400;
+  font-size: 0.88rem; color: rgba(255,255,255,0.15); letter-spacing: 0.08em;
+  transition: color .3s; text-transform: uppercase;
+}
+.logo-item:hover { color: rgba(255,255,255,0.4); }
+
+/* ─────────────────────────────────────────────────
+   DIVIDER
+───────────────────────────────────────────────── */
+.section-divider {
+  height: 1px; background: linear-gradient(90deg, transparent, var(--border), transparent);
+  max-width: 1140px; margin: 0 auto;
+}
+
+/* ─────────────────────────────────────────────────
+   SECTION LABELS
+───────────────────────────────────────────────── */
+.label {
+  display: inline-flex; align-items: center; gap: 7px;
+  font-size: 0.72rem; font-weight: 500; color: var(--muted-2);
+  letter-spacing: 0.1em; text-transform: uppercase; margin-bottom: 18px;
+}
+.label::before { content: ''; display: block; width: 16px; height: 1px; background: var(--muted); }
+
+.section-h {
+  font-family: 'Bricolage Grotesque', sans-serif;
+  font-size: clamp(1.9rem, 3.5vw, 2.8rem);
+  font-weight: 500; letter-spacing: -0.03em; line-height: 1.1;
+  margin-bottom: 16px; color: var(--white);
+}
+.section-p {
+  color: var(--muted-2); font-size: 0.975rem;
+  line-height: 1.72; font-weight: 300; max-width: 480px;
+}
+
+/* ─────────────────────────────────────────────────
+   FEATURES
+───────────────────────────────────────────────── */
+.features { padding: 110px 0; }
+.features-hd { text-align: center; margin-bottom: 70px; }
+.features-hd .section-p { margin: 0 auto; }
+.features-grid { display: grid; grid-template-columns: repeat(3,1fr); gap: 16px; }
+
+.feature-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 34px 30px;
+  transition: all .32s cubic-bezier(.23,1,.32,1);
+  position: relative; overflow: hidden;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.06), 0 2px 16px rgba(0,0,0,0.2);
+}
+.feature-card::after {
+  content: ''; position: absolute; inset: 0;
+  background: linear-gradient(135deg, rgba(255,255,255,0.03) 0%, transparent 50%);
+  pointer-events: none;
+}
+.feature-card:hover {
+  transform: translateY(-4px);
+  border-color: rgba(255,255,255,0.12);
+  background: var(--surface-2);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.08), 0 20px 48px rgba(0,0,0,0.3);
+}
+.feature-icon {
+  width: 42px; height: 42px; border-radius: var(--radius-sm);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 1.1rem; margin-bottom: 22px;
+  background: var(--surface-2); border: 1px solid var(--border-2);
+}
+.feature-card h3 {
+  font-family: 'Bricolage Grotesque', sans-serif;
+  font-size: 1rem; font-weight: 500; margin-bottom: 10px;
+  letter-spacing: -0.015em; color: var(--white);
+}
+.feature-card p { color: var(--muted-2); font-size: 0.875rem; line-height: 1.68; font-weight: 300; }
+
+/* ─────────────────────────────────────────────────
+   HOW IT WORKS
+───────────────────────────────────────────────── */
+.how { padding: 110px 0; }
+.how-inner { display: grid; grid-template-columns: 1fr 1fr; gap: 90px; align-items: center; }
+.how-steps { display: flex; flex-direction: column; gap: 0; }
+.step {
+  display: flex; gap: 20px; align-items: flex-start;
+  padding: 28px 0; border-bottom: 1px solid var(--border);
+  transition: all .2s;
+}
+.step:first-child { padding-top: 0; }
+.step:last-child { border-bottom: none; padding-bottom: 0; }
+.step-num {
+  font-family: 'Bricolage Grotesque', sans-serif;
+  font-size: 0.72rem; font-weight: 500; color: var(--muted); 
+  letter-spacing: 0.05em; flex-shrink: 0; padding-top: 3px;
+  width: 28px;
+}
+.step-content h4 {
+  font-family: 'Bricolage Grotesque', sans-serif;
+  font-size: 0.975rem; font-weight: 500; margin-bottom: 6px;
+  letter-spacing: -0.015em;
+}
+.step-content p { color: var(--muted-2); font-size: 0.86rem; line-height: 1.68; font-weight: 300; }
+
+.how-visual {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-xl);
+  overflow: hidden;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.06), 0 32px 80px rgba(0,0,0,0.35);
+}
+.how-visual-bar {
+  padding: 13px 18px; border-bottom: 1px solid var(--border);
+  background: rgba(255,255,255,0.02);
+  display: flex; align-items: center; gap: 8px;
+}
+.how-visual-body { padding: 24px; }
+.pipeline-step {
+  display: flex; gap: 14px; align-items: flex-start;
+  padding: 14px 16px; border-radius: var(--radius-sm);
+  border: 1px solid var(--border); margin-bottom: 8px;
+  background: rgba(255,255,255,0.02); transition: all .25s;
+}
+.pipeline-step:hover { border-color: rgba(255,255,255,0.12); background: var(--surface-2); }
+.pipeline-step.active-step { border-color: rgba(109,40,217,0.3); background: rgba(109,40,217,0.05); }
+.pipeline-step-icon { font-size: 1rem; margin-top: 1px; }
+.pipeline-step-info { flex: 1; }
+.pipeline-step-info strong { display: block; font-size: 0.82rem; font-weight: 500; margin-bottom: 2px; }
+.pipeline-step-info span { font-size: 0.74rem; color: var(--muted); }
+.pipeline-step-status { font-size: 0.68rem; padding: 3px 8px; border-radius: 100px; font-weight: 500; flex-shrink: 0; }
+.status-live { background: rgba(34,197,94,0.1); color: #4ADE80; }
+.status-run { background: rgba(14,165,233,0.1); color: #38BDF8; }
+.status-edit { background: rgba(245,158,11,0.1); color: #FCD34D; }
+.status-ok { background: rgba(99,102,241,0.1); color: #A5B4FC; }
+.pipeline-connector { text-align: center; color: var(--muted); font-size: 0.8rem; margin: 3px 0; }
+.how-visual-footer {
+  margin-top: 16px; padding: 13px 16px;
+  background: rgba(34,197,94,0.04); border: 1px solid rgba(34,197,94,0.12);
+  border-radius: var(--radius-sm); font-size: 0.76rem; color: rgba(74,222,128,0.8);
+  display: flex; align-items: center; gap: 7px;
+}
+
+/* ─────────────────────────────────────────────────
+   TESTIMONIALS
+───────────────────────────────────────────────── */
+.testimonials { padding: 110px 0; }
+.testi-grid { display: grid; grid-template-columns: repeat(3,1fr); gap: 16px; margin-top: 64px; }
+.testi-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 32px 28px;
+  transition: all .3s cubic-bezier(.23,1,.32,1);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.06);
+}
+.testi-card:hover { transform: translateY(-4px); border-color: rgba(255,255,255,0.12); background: var(--surface-2); }
+.testi-stars { color: var(--muted-2); font-size: 0.78rem; letter-spacing: 2px; margin-bottom: 18px; }
+.testi-card blockquote {
+  font-size: 0.9rem; color: rgba(240,244,255,0.7); line-height: 1.72;
+  font-weight: 300; margin-bottom: 26px; font-style: italic;
+  font-family: 'Plus Jakarta Sans', sans-serif;
+}
+.testi-author { display: flex; align-items: center; gap: 11px; }
+.avatar {
+  width: 36px; height: 36px; border-radius: 50%;
+  background: linear-gradient(135deg, rgba(109,40,217,0.4), rgba(14,165,233,0.4));
+  border: 1px solid var(--border-2);
+  display: flex; align-items: center; justify-content: center;
+  font-family: 'Bricolage Grotesque', sans-serif; font-size: 0.78rem;
+  font-weight: 600; flex-shrink: 0; color: rgba(255,255,255,0.7);
+}
+.author-name { font-size: 0.85rem; font-weight: 500; color: var(--white); }
+.author-role { font-size: 0.76rem; color: var(--muted); }
+
+/* ─────────────────────────────────────────────────
+   PRICING
+───────────────────────────────────────────────── */
+.pricing { padding: 110px 0; }
+.pricing-grid { display: grid; grid-template-columns: repeat(3,1fr); gap: 16px; margin-top: 64px; }
+
+.price-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 36px 32px 32px;
+  transition: all .3s cubic-bezier(.23,1,.32,1);
+  position: relative;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.06);
+}
+.price-card:hover { transform: translateY(-4px); border-color: rgba(255,255,255,0.12); }
+.price-card.featured {
+  border-color: rgba(109,40,217,0.35);
+  background: linear-gradient(160deg, rgba(109,40,217,0.07) 0%, var(--surface) 60%);
+  box-shadow: inset 0 1px 0 rgba(167,139,250,0.12), 0 0 0 1px rgba(109,40,217,0.12), 0 24px 60px rgba(0,0,0,0.3);
+}
+.price-card.featured:hover { border-color: rgba(109,40,217,0.5); }
+
+.popular-badge {
+  display: inline-flex; align-items: center; gap: 5px;
+  background: rgba(109,40,217,0.15); border: 1px solid rgba(109,40,217,0.3);
+  color: #C4B5FD; padding: 4px 12px; border-radius: 100px;
+  font-size: 0.7rem; font-weight: 500; letter-spacing: 0.04em;
+  margin-bottom: 24px;
+}
+.price-tier {
+  font-family: 'Bricolage Grotesque', sans-serif;
+  font-size: 0.78rem; font-weight: 500; color: var(--muted-2);
+  letter-spacing: 0.08em; text-transform: uppercase; margin-bottom: 10px;
+}
+.price-amount {
+  font-family: 'Bricolage Grotesque', sans-serif;
+  font-size: 2.6rem; font-weight: 500; letter-spacing: -0.04em; line-height: 1;
+  margin-bottom: 5px; color: var(--white);
+}
+.price-amount sub { font-size: 1rem; font-weight: 300; color: var(--muted-2); vertical-align: baseline; }
+.price-desc { color: var(--muted); font-size: 0.84rem; margin-bottom: 28px; font-weight: 300; line-height: 1.5; }
+
+.price-divider { height: 1px; background: var(--border); margin-bottom: 24px; }
+
+.price-list { list-style: none; margin-bottom: 32px; display: flex; flex-direction: column; gap: 11px; }
+.price-list li {
+  display: flex; align-items: flex-start; gap: 10px;
+  font-size: 0.86rem; color: rgba(240,244,255,0.7); line-height: 1.4;
+}
+.price-list li .chk { color: var(--muted-2); font-size: 0.78rem; margin-top: 1px; flex-shrink: 0; }
+.price-list li.featured-item .chk { color: #C4B5FD; }
+.price-list li.off { color: var(--muted); }
+.price-list li.off .chk { color: var(--muted); opacity: 0.4; }
+
+.btn-price {
+  width: 100%; padding: 12px 20px; border-radius: var(--radius-sm);
+  font-family: 'Plus Jakarta Sans', sans-serif; font-size: 0.875rem;
+  font-weight: 400; cursor: none; transition: all .22s; letter-spacing: 0.01em;
+}
+.btn-price-outline {
+  background: transparent; border: 1px solid var(--border-2); color: var(--muted-2);
+}
+.btn-price-outline:hover { border-color: rgba(255,255,255,0.18); color: var(--white); background: var(--surface-2); transform: translateY(-1px); }
+.btn-price-solid {
+  background: var(--white); border: none; color: #07090F; font-weight: 500;
+  box-shadow: 0 4px 16px rgba(0,0,0,0.25);
+}
+.btn-price-solid:hover { opacity: 0.88; transform: translateY(-2px); box-shadow: 0 8px 28px rgba(0,0,0,0.35); }
+
+/* ─────────────────────────────────────────────────
+   FAQ
+───────────────────────────────────────────────── */
+.faq { padding: 110px 0; }
+.faq-layout { display: grid; grid-template-columns: 1fr 1.6fr; gap: 96px; align-items: start; }
+.faq-list { display: flex; flex-direction: column; gap: 2px; }
+.faq-item {
+  border-bottom: 1px solid var(--border);
+  transition: border-color .2s;
+}
+.faq-item:first-child { border-top: 1px solid var(--border); }
+.faq-q {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 18px 0; cursor: none; font-size: 0.9rem; font-weight: 400;
+  color: var(--muted-2); transition: color .2s; gap: 16px;
+}
+.faq-q:hover { color: var(--white); }
+.faq-item.open .faq-q { color: var(--white); }
+.faq-icon {
+  width: 22px; height: 22px; border-radius: 50%; flex-shrink: 0;
+  border: 1px solid var(--border-2); display: flex; align-items: center; justify-content: center;
+  font-size: 0.9rem; color: var(--muted); font-weight: 300;
+  transition: transform .35s cubic-bezier(.23,1,.32,1), border-color .2s;
+}
+.faq-item.open .faq-icon { transform: rotate(45deg); border-color: rgba(109,40,217,0.4); color: #C4B5FD; }
+.faq-a { max-height: 0; overflow: hidden; transition: max-height .4s cubic-bezier(.23,1,.32,1); }
+.faq-a-inner { padding: 0 0 18px; color: var(--muted); font-size: 0.86rem; line-height: 1.72; font-weight: 300; }
+
+/* ─────────────────────────────────────────────────
+   CTA BANNER
+───────────────────────────────────────────────── */
+.cta-banner { padding: 110px 0; }
+.cta-box {
+  background: var(--surface);
+  border: 1px solid var(--border-2);
+  border-radius: var(--radius-xl);
+  padding: 88px 80px; text-align: center;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.07);
+  position: relative; overflow: hidden;
+}
+.cta-box::before {
+  content: '';
+  position: absolute; top: -120px; left: 50%; transform: translateX(-50%);
+  width: 500px; height: 280px;
+  background: radial-gradient(ellipse, rgba(109,40,217,0.1) 0%, transparent 70%);
+  pointer-events: none;
+}
+.cta-box h2 {
+  font-family: 'Bricolage Grotesque', sans-serif;
+  font-size: clamp(2rem, 4vw, 3rem); font-weight: 500;
+  letter-spacing: -0.035em; margin-bottom: 14px;
+  position: relative;
+}
+.cta-box p { color: var(--muted-2); font-size: 0.975rem; margin-bottom: 40px; position: relative; font-weight: 300; line-height: 1.65; }
+.cta-form { display: flex; gap: 10px; max-width: 420px; margin: 0 auto; position: relative; }
+.cta-form input {
+  flex: 1; padding: 13px 16px; border-radius: var(--radius-sm);
+  background: rgba(255,255,255,0.05); border: 1px solid var(--border-2);
+  color: var(--white); font-family: 'Plus Jakarta Sans', sans-serif;
+  font-size: 0.875rem; font-weight: 300; outline: none; transition: border-color .2s;
+}
+.cta-form input::placeholder { color: var(--muted); }
+.cta-form input:focus { border-color: rgba(109,40,217,0.4); background: rgba(255,255,255,0.07); }
+.cta-form button {
+  background: var(--white); border: none; color: #07090F;
+  padding: 13px 22px; border-radius: var(--radius-sm);
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-size: 0.875rem; font-weight: 500; cursor: none;
+  white-space: nowrap; transition: opacity .2s, transform .2s;
+}
+.cta-form button:hover { opacity: 0.88; transform: translateY(-1px); }
+.cta-footnote { margin-top: 14px; font-size: 0.75rem; color: var(--muted); position: relative; }
+
+/* ─────────────────────────────────────────────────
+   FOOTER
+───────────────────────────────────────────────── */
+footer { border-top: 1px solid var(--border); padding: 64px 0 32px; position: relative; z-index: 2; }
+.footer-grid { display: grid; grid-template-columns: 2fr 1fr 1fr 1fr; gap: 56px; margin-bottom: 52px; }
+.footer-brand .logo { font-size: 1rem; display: flex; margin-bottom: 14px; }
+.footer-brand p { color: var(--muted); font-size: 0.84rem; line-height: 1.68; font-weight: 300; max-width: 220px; }
+.footer-col h5 {
+  font-family: 'Bricolage Grotesque', sans-serif;
+  font-size: 0.75rem; font-weight: 500; letter-spacing: 0.08em;
+  text-transform: uppercase; color: var(--muted); margin-bottom: 18px;
+}
+.footer-col ul { list-style: none; display: flex; flex-direction: column; gap: 11px; }
+.footer-col a { color: rgba(240,244,255,0.38); text-decoration: none; font-size: 0.84rem; font-weight: 300; transition: color .2s; }
+.footer-col a:hover { color: rgba(240,244,255,0.7); }
+.footer-bottom { display: flex; justify-content: space-between; align-items: center; padding-top: 28px; border-top: 1px solid var(--border); }
+.footer-bottom p { font-size: 0.78rem; color: var(--muted); font-weight: 300; }
+.socials { display: flex; gap: 10px; }
+.social-icon {
+  width: 32px; height: 32px; border-radius: 8px;
+  border: 1px solid var(--border); display: flex; align-items: center;
+  justify-content: center; font-size: 0.78rem; color: var(--muted);
+  text-decoration: none; transition: all .2s; background: var(--surface);
+}
+.social-icon:hover { border-color: rgba(255,255,255,0.15); color: var(--white); background: var(--surface-2); }
+
+/* ─────────────────────────────────────────────────
+   SCROLL REVEAL
+───────────────────────────────────────────────── */
+.reveal { opacity: 0; transform: translateY(28px); transition: opacity .7s cubic-bezier(.23,1,.32,1), transform .7s cubic-bezier(.23,1,.32,1); }
+.reveal.visible { opacity: 1; transform: translateY(0); }
+.d1 { transition-delay: .07s; }
+.d2 { transition-delay: .14s; }
+.d3 { transition-delay: .21s; }
+.d4 { transition-delay: .28s; }
+.d5 { transition-delay: .35s; }
+
+/* ─────────────────────────────────────────────────
+   RESPONSIVE
+───────────────────────────────────────────────── */
+@media (max-width: 960px) {
+  .nav-links, .btn-ghost-sm { display: none; }
+  .hamburger { display: flex; }
+  .features-grid, .testi-grid, .pricing-grid { grid-template-columns: 1fr; }
+  .how-inner { grid-template-columns: 1fr; gap: 44px; }
+  .faq-layout { grid-template-columns: 1fr; gap: 44px; }
+  .footer-grid { grid-template-columns: 1fr 1fr; gap: 36px; }
+  .dash-body { grid-template-columns: 1fr; }
+  .dash-sidebar, .dash-output { display: none; }
+  .cta-box { padding: 56px 28px; }
+  .cta-form { flex-direction: column; }
+  .hero { padding: 128px 0 0; }
+}
+@media (max-width: 540px) {
+  .footer-grid { grid-template-columns: 1fr; }
+  .footer-bottom { flex-direction: column; gap: 16px; }
+  .logos { gap: 28px; }
+  .btn-group { flex-direction: column; align-items: center; }
+  .btn-primary, .btn-secondary { width: 100%; max-width: 320px; justify-content: center; }
+}
+</style>
+</head>
+<body>
+
+<div id="cur"></div>
+<div id="cur-ring"></div>
+<div class="bg-radial"></div>
+
+<!-- ─── NAVBAR ─── -->
+<nav id="navbar">
+  <div class="nav-inner">
+    <a href="#" class="logo">
+      <div class="logo-mark">P</div>
+      PromptFlow Labs
+    </a>
+    <ul class="nav-links">
+      <li><a href="#features">Features</a></li>
+      <li><a href="#how">How it Works</a></li>
+      <li><a href="#pricing">Pricing</a></li>
+      <li><a href="#faq">FAQ</a></li>
+    </ul>
+    <div class="nav-actions">
+      <button class="btn-ghost-sm">Sign in</button>
+      <button class="btn-nav">Get started</button>
+    </div>
+    <button class="hamburger" id="hamburger" aria-label="Menu">
+      <span></span><span></span><span></span>
+    </button>
+  </div>
+</nav>
+
+<!-- Mobile Menu -->
+<div class="mobile-menu" id="mobileMenu">
+  <ul>
+    <li><a href="#features" onclick="closeMobile()">Features</a></li>
+    <li><a href="#how" onclick="closeMobile()">How it Works</a></li>
+    <li><a href="#pricing" onclick="closeMobile()">Pricing</a></li>
+    <li><a href="#faq" onclick="closeMobile()">FAQ</a></li>
+  </ul>
+  <button class="btn-nav" onclick="closeMobile()">Get started free</button>
+</div>
+
+<!-- ─── HERO ─── -->
+<section class="hero">
+  <div class="container">
+    <div class="badge">
+      <span class="badge-dot"></span>
+      <span>Now supporting</span> Claude 3.5, GPT-4o & Gemini 2.5
+    </div>
+    <h1>Engineer better prompts.<br><em>Deploy with</em> <span class="u">Confidence</span>.</h1>
+    <p class="hero-sub">PromptFlow Labs is the collaborative prompt engineering platform teams trust to build, version, test, and deploy production-grade AI prompts at scale.</p>
+    <div class="btn-group">
+      <button class="btn-primary">
+        Start for free
+        <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M3 7h8M8 4l3 3-3 3" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+      <button class="btn-secondary">
+        <svg width="13" height="13" viewBox="0 0 13 13" fill="none"><circle cx="6.5" cy="6.5" r="5.5" stroke="currentColor" stroke-width="1.2"/><path d="M5.5 4.5l3 2-3 2V4.5z" fill="currentColor"/></svg>
+        Watch demo
+      </button>
+    </div>
+
+    <!-- ─── LARGE DASHBOARD MOCKUP ─── -->
+    <div class="hero-mockup-wrap">
+      <div class="dashboard">
+        <!-- Title bar -->
+        <div class="dash-titlebar">
+          <div class="tl-dots">
+            <div class="tl-dot"></div><div class="tl-dot"></div><div class="tl-dot"></div>
+          </div>
+          <div class="tl-tabs">
+            <div class="tl-tab active">Prompt Editor</div>
+            <div class="tl-tab">A/B Tests</div>
+            <div class="tl-tab">Analytics</div>
+          </div>
+          <div class="tl-right">
+            <span class="tl-breadcrumb">workspace / customer-support / v3.2.1</span>
+            <div class="tl-btn">
+              <svg width="11" height="11" viewBox="0 0 12 12" fill="none"><path d="M2 6h8M6 2v8" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>
+              Invite
+            </div>
+            <div class="tl-btn run">
+              <svg width="10" height="10" viewBox="0 0 10 10" fill="none"><path d="M2.5 2l5 3-5 3V2z" fill="currentColor"/></svg>
+              Run
+            </div>
+          </div>
+        </div>
+
+        <!-- Dashboard body: sidebar + editor + output -->
+        <div class="dash-body">
+          <!-- Sidebar -->
+          <div class="dash-sidebar">
+            <div class="dash-sidebar-section">
+              <div class="sidebar-label">Prompts</div>
+              <div class="sidebar-item active">
+                <span class="sidebar-item-icon">📄</span>
+                customer-support
+                <span class="sidebar-item-badge live">live</span>
+              </div>
+              <div class="sidebar-item">
+                <span class="sidebar-item-icon">📄</span>
+                email-draft
+                <span class="sidebar-item-badge">v2</span>
+              </div>
+              <div class="sidebar-item">
+                <span class="sidebar-item-icon">📄</span>
+                content-gen
+                <span class="sidebar-item-badge">v1</span>
+              </div>
+              <div class="sidebar-item">
+                <span class="sidebar-item-icon">📄</span>
+                search-assist
+              </div>
+            </div>
+            <div class="sidebar-divider"></div>
+            <div class="dash-sidebar-section">
+              <div class="sidebar-label">Versions</div>
+              <div class="sidebar-item active">
+                <span class="sidebar-item-icon">🔖</span>
+                v3.2.1
+                <span class="sidebar-item-badge live">live</span>
+              </div>
+              <div class="sidebar-item">
+                <span class="sidebar-item-icon">🔖</span>
+                v3.1.0
+              </div>
+              <div class="sidebar-item">
+                <span class="sidebar-item-icon">🔖</span>
+                v3.0.5
+              </div>
+            </div>
+            <div class="sidebar-divider"></div>
+            <div class="dash-sidebar-section">
+              <div class="sidebar-label">Team</div>
+              <div class="sidebar-item">
+                <div style="width:16px;height:16px;border-radius:50%;background:linear-gradient(135deg,#7C3AED,#0EA5E9);font-size:0.55rem;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:600;">SL</div>
+                Sarah L.
+              </div>
+              <div class="sidebar-item">
+                <div style="width:16px;height:16px;border-radius:50%;background:linear-gradient(135deg,#059669,#0EA5E9);font-size:0.55rem;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:600;">MK</div>
+                Marcus K.
+              </div>
+            </div>
+          </div>
+
+          <!-- Editor pane -->
+          <div class="dash-editor">
+            <div class="editor-toolbar">
+              <div class="model-pill"><span class="model-dot claude"></span> Claude 3.5 Sonnet</div>
+              <div class="model-pill"><span class="model-dot gpt"></span> GPT-4o</div>
+              <div class="model-pill"><span class="model-dot gem"></span> Gemini 2.5 Pro</div>
+              <div class="version-tag">v3.2.1 · saved 2m ago</div>
+            </div>
+            <div class="editor-body">
+              <div class="editor-block">
+                <div class="block-label sys">System</div>
+                <div class="editor-code"><span class="code-kw">You are</span> a helpful customer support agent for <span class="var-pill">{{brand_name}}</span>. <span class="code-str">Always be concise, empathetic,<br>and solution-focused.</span><br><br>If the user mentions <span class="var-pill">{{escalation_trigger}}</span>, immediately route to a human agent.<br>Tone: <span class="code-kw">professional</span> but <span class="code-kw">warm</span>. Response length: <span class="code-var">2–4 sentences max</span>.</div>
+              </div>
+              <div class="editor-block">
+                <div class="block-label usr">User</div>
+                <div class="editor-code"><span class="var-pill">{{user_message}}</span></div>
+              </div>
+              <div class="editor-block" style="margin-bottom:0">
+                <div style="display:flex;gap:8px;align-items:center;margin-bottom:8px;">
+                  <div class="block-label asst" style="margin-bottom:0">Variables</div>
+                </div>
+                <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                  <div style="display:flex;align-items:center;gap:7px;background:rgba(255,255,255,0.03);border:1px solid var(--border);border-radius:7px;padding:7px 11px;font-size:0.74rem;color:var(--muted-2);">
+                    <span style="color:var(--muted);font-size:0.68rem;">brand_name</span>
+                    <span style="color:var(--white)">Nexora</span>
+                  </div>
+                  <div style="display:flex;align-items:center;gap:7px;background:rgba(255,255,255,0.03);border:1px solid var(--border);border-radius:7px;padding:7px 11px;font-size:0.74rem;color:var(--muted-2);">
+                    <span style="color:var(--muted);font-size:0.68rem;">escalation_trigger</span>
+                    <span style="color:var(--white)">frustrated</span>
+                  </div>
+                  <div style="display:flex;align-items:center;gap:7px;background:rgba(255,255,255,0.03);border:1px solid rgba(109,40,217,0.3);border-radius:7px;padding:7px 11px;font-size:0.74rem;color:#A78BFA;cursor:none;">
+                    + Add variable
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Output pane -->
+          <div class="dash-output">
+            <div class="output-header">
+              <span class="output-title">Test Output</span>
+              <div class="output-status"><span class="output-status-dot"></span> Live</div>
+            </div>
+            <div class="output-tabs">
+              <div class="output-tab active">Response</div>
+              <div class="output-tab">Compare</div>
+              <div class="output-tab">Eval</div>
+            </div>
+            <div class="output-body">
+              <div class="output-bubble">
+                <div class="output-bubble-label">User input</div>
+                Hi, I've been waiting 3 days for my order and haven't heard anything...
+              </div>
+              <div class="output-bubble assistant">
+                <div class="output-bubble-label">Claude 3.5 · 340ms</div>
+                Thank you for reaching out! I'm sorry for the delay — I've flagged your order now and our team will send a shipping update within the next hour. I apologize for the inconvenience.
+              </div>
+              <div class="output-metrics">
+                <div class="output-metric">
+                  <div class="output-metric-val">98.2%</div>
+                  <div class="output-metric-lbl">Success</div>
+                </div>
+                <div class="output-metric">
+                  <div class="output-metric-val">340ms</div>
+                  <div class="output-metric-lbl">Latency</div>
+                </div>
+                <div class="output-metric">
+                  <div class="output-metric-val">$0.001</div>
+                  <div class="output-metric-lbl">Cost/req</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ─── SOCIAL PROOF ─── -->
+<section class="social-proof">
+  <div class="container">
+    <div class="social-proof-label">Trusted by engineering teams at</div>
+    <div class="logos">
+      <span class="logo-item">Nexora</span>
+      <span class="logo-item">Driftly</span>
+      <span class="logo-item">Stackbuild</span>
+      <span class="logo-item">Oryon AI</span>
+      <span class="logo-item">Veltrix</span>
+      <span class="logo-item">Cloudpeak</span>
+    </div>
+  </div>
+</section>
+
+<div class="section-divider"></div>
+
+<!-- ─── FEATURES ─── -->
+<section class="features" id="features">
+  <div class="container">
+    <div class="features-hd reveal">
+      <div class="label">Platform</div>
+      <div class="section-h">Everything your AI team needs</div>
+      <p class="section-p">From prototype to production — PromptFlow Labs handles the engineering layer so you can focus on building intelligent products.</p>
+    </div>
+    <div class="features-grid">
+      <div class="feature-card reveal d1">
+        <div class="feature-icon">🔖</div>
+        <h3>Prompt Version Control</h3>
+        <p>Track every change with full history, branching, and one-click rollback. Treat prompts like production code — because they are.</p>
+      </div>
+      <div class="feature-card reveal d2">
+        <div class="feature-icon">⚗️</div>
+        <h3>A/B Testing for Prompts</h3>
+        <p>Run statistically significant experiments across prompt variants. Auto-route traffic and promote winning versions with confidence.</p>
+      </div>
+      <div class="feature-card reveal d3">
+        <div class="feature-icon">📊</div>
+        <h3>Real-time Analytics</h3>
+        <p>Monitor latency, token cost, error rates, and model performance across all deployments from a single unified dashboard.</p>
+      </div>
+      <div class="feature-card reveal d1">
+        <div class="feature-icon">👥</div>
+        <h3>Team Collaboration</h3>
+        <p>Branching, commenting, and structured review workflows purpose-built for prompt engineering teams. Ship faster together.</p>
+      </div>
+      <div class="feature-card reveal d2">
+        <div class="feature-icon">🔌</div>
+        <h3>API-first Integration</h3>
+        <p>Drop into any stack via our REST API and SDKs. Fetch the latest prompt version at runtime — zero redeploys when you iterate.</p>
+      </div>
+      <div class="feature-card reveal d3">
+        <div class="feature-icon">🧠</div>
+        <h3>Multi-model Support</h3>
+        <p>Run the same prompt against GPT-4o, Claude 3.5, and Gemini 2.5 side by side. Find the best model for every task, automatically.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="section-divider"></div>
+
+<!-- ─── HOW IT WORKS ─── -->
+<section class="how" id="how">
+  <div class="container">
+    <div class="how-inner">
+      <div>
+        <div class="reveal">
+          <div class="label">Workflow</div>
+          <div class="section-h">From idea to<br>production in<br>three steps</div>
+          <p class="section-p">PromptFlow Labs removes the friction between writing a prompt and shipping reliable AI features at scale.</p>
+        </div>
+        <div class="how-steps" style="margin-top: 48px">
+          <div class="step reveal d1">
+            <div class="step-num">01</div>
+            <div class="step-content">
+              <h4>Build in the Prompt Editor</h4>
+              <p>Write, iterate, and refine with variable support, live model previews, and intelligent diff comparison across versions.</p>
+            </div>
+          </div>
+          <div class="step reveal d2">
+            <div class="step-num">02</div>
+            <div class="step-content">
+              <h4>Test Across Models & Variants</h4>
+              <p>Run controlled A/B experiments and evaluate output quality with automated scoring and human-in-the-loop review.</p>
+            </div>
+          </div>
+          <div class="step reveal d3">
+            <div class="step-num">03</div>
+            <div class="step-content">
+              <h4>Deploy & Monitor in Production</h4>
+              <p>Push via API. Track real-time performance metrics and roll back to any previous version in a single click.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="how-visual reveal d2">
+        <div class="how-visual-bar">
+          <div class="tl-dots" style="gap:5px">
+            <div class="tl-dot"></div><div class="tl-dot"></div><div class="tl-dot"></div>
+          </div>
+          <span style="font-size:0.72rem;color:var(--muted);margin-left:8px">Live Pipeline · customer-support</span>
+        </div>
+        <div class="how-visual-body">
+          <div class="pipeline-step active-step">
+            <span class="pipeline-step-icon">✏️</span>
+            <div class="pipeline-step-info">
+              <strong>Prompt Editor</strong>
+              <span>Editing v3.3.0 · 2 unsaved changes</span>
+            </div>
+            <span class="pipeline-step-status status-edit">Editing</span>
+          </div>
+          <div class="pipeline-connector">↓</div>
+          <div class="pipeline-step">
+            <span class="pipeline-step-icon">⚗️</span>
+            <div class="pipeline-step-info">
+              <strong>A/B Test</strong>
+              <span>Variant A 52% · B 48% · p = 0.04</span>
+            </div>
+            <span class="pipeline-step-status status-run">Running</span>
+          </div>
+          <div class="pipeline-connector">↓</div>
+          <div class="pipeline-step">
+            <span class="pipeline-step-icon">🚀</span>
+            <div class="pipeline-step-info">
+              <strong>Production</strong>
+              <span>v3.2.1 · 98.2% success rate</span>
+            </div>
+            <span class="pipeline-step-status status-live">Live</span>
+          </div>
+          <div class="pipeline-connector">↓</div>
+          <div class="pipeline-step">
+            <span class="pipeline-step-icon">📊</span>
+            <div class="pipeline-step-info">
+              <strong>Monitoring</strong>
+              <span>340ms avg · $0.0012/req · 0 errors</span>
+            </div>
+            <span class="pipeline-step-status status-ok">Healthy</span>
+          </div>
+          <div class="how-visual-footer">
+            <svg width="12" height="12" viewBox="0 0 12 12" fill="none"><circle cx="6" cy="6" r="5" stroke="#4ADE80" stroke-width="1.2"/><path d="M4 6l1.5 1.5L8 4" stroke="#4ADE80" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            All systems operational · Last deploy 23 minutes ago
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="section-divider"></div>
+
+<!-- ─── TESTIMONIALS ─── -->
+<section class="testimonials">
+  <div class="container">
+    <div style="text-align:center" class="reveal">
+      <div class="label" style="justify-content:center">Testimonials</div>
+      <div class="section-h">Trusted by teams shipping AI</div>
+    </div>
+    <div class="testi-grid">
+      <div class="testi-card reveal d1">
+        <div class="testi-stars">★★★★★</div>
+        <blockquote>"PromptFlow Labs cut our prompt iteration cycle from days to hours. The A/B testing feature alone paid for itself in the first week of use."</blockquote>
+        <div class="testi-author">
+          <div class="avatar">SL</div>
+          <div>
+            <div class="author-name">Sarah Lin</div>
+            <div class="author-role">Head of AI, Nexora</div>
+          </div>
+        </div>
+      </div>
+      <div class="testi-card reveal d2">
+        <div class="testi-stars">★★★★★</div>
+        <blockquote>"Finally, a tool that treats prompts as first-class citizens. Version control changed how our entire team collaborates on AI products."</blockquote>
+        <div class="testi-author">
+          <div class="avatar">MK</div>
+          <div>
+            <div class="author-name">Marcus Kim</div>
+            <div class="author-role">CTO, Stackbuild</div>
+          </div>
+        </div>
+      </div>
+      <div class="testi-card reveal d3">
+        <div class="testi-stars">★★★★★</div>
+        <blockquote>"Multi-model support is game-changing. We discovered Gemini outperformed GPT on our case — a finding that would've taken months otherwise."</blockquote>
+        <div class="testi-author">
+          <div class="avatar">AP</div>
+          <div>
+            <div class="author-name">Anika Patel</div>
+            <div class="author-role">AI Lead, Oryon AI</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="section-divider"></div>
+
+<!-- ─── PRICING ─── -->
+<section class="pricing" id="pricing">
+  <div class="container">
+    <div style="text-align:center" class="reveal">
+      <div class="label" style="justify-content:center">Pricing</div>
+      <div class="section-h">Simple, transparent pricing</div>
+      <p class="section-p" style="margin:12px auto 0">Start free. Scale as you grow. No hidden fees, no surprises.</p>
+    </div>
+    <div class="pricing-grid">
+      <!-- Starter -->
+      <div class="price-card reveal d1">
+        <div class="price-tier">Starter</div>
+        <div class="price-amount">Free</div>
+        <div class="price-desc">For solo builders and early experimentation. No credit card required.</div>
+        <div class="price-divider"></div>
+        <ul class="price-list">
+          <li><span class="chk">✓</span> Up to 10 active prompts</li>
+          <li><span class="chk">✓</span> 2 models (GPT-4o + Claude)</li>
+          <li><span class="chk">✓</span> Basic analytics</li>
+          <li><span class="chk">✓</span> Community support</li>
+          <li class="off"><span class="chk">–</span> A/B Testing</li>
+          <li class="off"><span class="chk">–</span> Team collaboration</li>
+          <li class="off"><span class="chk">–</span> API access</li>
+        </ul>
+        <button class="btn-price btn-price-outline">Get started free</button>
+      </div>
+
+      <!-- Pro (Featured) -->
+      <div class="price-card featured reveal d2">
+        <div class="popular-badge">
+          <svg width="10" height="10" viewBox="0 0 10 10" fill="none"><path d="M5 1l1.12 2.27L9 3.64 7 5.57l.47 2.74L5 7l-2.47 1.31L3 5.57 1 3.64l2.88-.37L5 1z" fill="currentColor"/></svg>
+          Most popular
+        </div>
+        <div class="price-tier">Pro</div>
+        <div class="price-amount">$49<sub>/mo</sub></div>
+        <div class="price-desc">For growing teams shipping AI features at pace. Billed monthly.</div>
+        <div class="price-divider"></div>
+        <ul class="price-list">
+          <li class="featured-item"><span class="chk">✓</span> Unlimited prompts</li>
+          <li class="featured-item"><span class="chk">✓</span> All 6+ models supported</li>
+          <li class="featured-item"><span class="chk">✓</span> Advanced analytics</li>
+          <li class="featured-item"><span class="chk">✓</span> Priority support</li>
+          <li class="featured-item"><span class="chk">✓</span> A/B Testing & experiments</li>
+          <li class="featured-item"><span class="chk">✓</span> Up to 10 team members</li>
+          <li class="featured-item"><span class="chk">✓</span> Full API access</li>
+        </ul>
+        <button class="btn-price btn-price-solid">Start 14-day free trial</button>
+      </div>
+
+      <!-- Enterprise -->
+      <div class="price-card reveal d3">
+        <div class="price-tier">Enterprise</div>
+        <div class="price-amount" style="font-size:2rem;line-height:1.2;padding-top:4px">Custom</div>
+        <div class="price-desc">For organisations with security, compliance, and scale requirements.</div>
+        <div class="price-divider"></div>
+        <ul class="price-list">
+          <li><span class="chk">✓</span> Everything in Pro</li>
+          <li><span class="chk">✓</span> SSO & SAML</li>
+          <li><span class="chk">✓</span> SOC 2 Type II</li>
+          <li><span class="chk">✓</span> Dedicated support & SLA</li>
+          <li><span class="chk">✓</span> On-premise deployment</li>
+          <li><span class="chk">✓</span> Custom integrations</li>
+          <li><span class="chk">✓</span> Audit logs & RBAC</li>
+        </ul>
+        <button class="btn-price btn-price-outline">Contact sales</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="section-divider"></div>
+
+<!-- ─── FAQ ─── -->
+<section class="faq" id="faq">
+  <div class="container">
+    <div class="faq-layout">
+      <div class="reveal">
+        <div class="label">FAQ</div>
+        <div class="section-h">Questions & answers</div>
+        <p class="section-p">Can't find what you're looking for? <a href="#" style="color:var(--muted-2);text-decoration:underline;text-underline-offset:3px;text-decoration-color:var(--border-2)">Talk to our team</a>.</p>
+      </div>
+      <div class="faq-list reveal d2">
+        <div class="faq-item">
+          <div class="faq-q" onclick="toggleFaq(this)">How does prompt version control work?<span class="faq-icon">+</span></div>
+          <div class="faq-a"><div class="faq-a-inner">Every time you save a prompt, PromptFlow creates an immutable snapshot with a semantic version number. You can branch, diff, merge, and rollback any version — designed specifically for prompt engineering workflows, not just code.</div></div>
+        </div>
+        <div class="faq-item">
+          <div class="faq-q" onclick="toggleFaq(this)">Which AI models are supported?<span class="faq-icon">+</span></div>
+          <div class="faq-a"><div class="faq-a-inner">We currently support OpenAI GPT-4o & GPT-4 Turbo, Anthropic Claude 3.5 Sonnet & Opus, Google Gemini 2.5 Pro & Flash, and Mistral Large. We add new models within days of their public release.</div></div>
+        </div>
+        <div class="faq-item">
+          <div class="faq-q" onclick="toggleFaq(this)">How does the A/B testing feature work?<span class="faq-icon">+</span></div>
+          <div class="faq-a"><div class="faq-a-inner">Define two or more prompt variants, set a traffic split, and choose your success metric. PromptFlow automatically routes traffic, tracks results, and alerts you when statistical significance is reached — then promotes the winner with one click.</div></div>
+        </div>
+        <div class="faq-item">
+          <div class="faq-q" onclick="toggleFaq(this)">Is my data secure and private?<span class="faq-icon">+</span></div>
+          <div class="faq-a"><div class="faq-a-inner">All data is encrypted in transit (TLS 1.3) and at rest (AES-256). We are SOC 2 Type II certified and GDPR compliant. Enterprise customers can opt for on-premise deployment where no data leaves their infrastructure.</div></div>
+        </div>
+        <div class="faq-item">
+          <div class="faq-q" onclick="toggleFaq(this)">Can I try PromptFlow Labs before paying?<span class="faq-icon">+</span></div>
+          <div class="faq-a"><div class="faq-a-inner">Our Starter plan is free forever — no credit card required. The Pro plan also includes a 14-day free trial with full feature access. Cancel anytime before the trial ends and you won't be charged.</div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ─── CTA BANNER ─── -->
+<section class="cta-banner">
+  <div class="container">
+    <div class="cta-box reveal">
+      <h2>Ready to supercharge<br>your AI workflow?</h2>
+      <p>Join 3,000+ engineers shipping faster, smarter AI products.<br>Start free — no credit card required.</p>
+      <div class="cta-form">
+        <input type="email" placeholder="your@company.com">
+        <button>Get started →</button>
+      </div>
+      <div class="cta-footnote">Free forever on Starter. Upgrade anytime.</div>
+    </div>
+  </div>
+</section>
+
+<!-- ─── FOOTER ─── -->
+<footer>
+  <div class="container">
+    <div class="footer-grid">
+      <div class="footer-brand">
+        <a href="#" class="logo">
+          <div class="logo-mark">P</div>
+          PromptFlow Labs
+        </a>
+        <p>The collaborative prompt engineering platform for teams building production AI.</p>
+      </div>
+      <div class="footer-col">
+        <h5>Product</h5>
+        <ul>
+          <li><a href="#">Features</a></li>
+          <li><a href="#">Pricing</a></li>
+          <li><a href="#">Changelog</a></li>
+          <li><a href="#">Roadmap</a></li>
+        </ul>
+      </div>
+      <div class="footer-col">
+        <h5>Developers</h5>
+        <ul>
+          <li><a href="#">Documentation</a></li>
+          <li><a href="#">API Reference</a></li>
+          <li><a href="#">SDKs</a></li>
+          <li><a href="#">Status</a></li>
+        </ul>
+      </div>
+      <div class="footer-col">
+        <h5>Company</h5>
+        <ul>
+          <li><a href="#">About</a></li>
+          <li><a href="#">Blog</a></li>
+          <li><a href="#">Careers</a></li>
+          <li><a href="#">Contact</a></li>
+        </ul>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <p>© 2025 PromptFlow Labs, Inc. All rights reserved.</p>
+      <div class="socials">
+        <a href="#" class="social-icon">𝕏</a>
+        <a href="#" class="social-icon">in</a>
+        <a href="#" class="social-icon">gh</a>
+        <a href="#" class="social-icon">yt</a>
+      </div>
+    </div>
+  </div>
+</footer>
+
+<script>
+// ── CUSTOM CURSOR ──
+const cur = document.getElementById('cur');
+const ring = document.getElementById('cur-ring');
+let mx=0, my=0, rx=0, ry=0;
+
+document.addEventListener('mousemove', e => {
+  mx = e.clientX; my = e.clientY;
+  cur.style.transform = `translate(${mx-4}px, ${my-4}px)`;
+});
+(function loop(){ rx+=(mx-rx-16)*.1; ry+=(my-ry-16)*.1; ring.style.transform=`translate(${rx}px,${ry}px)`; requestAnimationFrame(loop); })();
+
+document.querySelectorAll('a,button,.faq-q,.feature-card,.testi-card,.price-card,.sidebar-item,.pipeline-step,.tl-tab,.output-tab,.model-pill').forEach(el=>{
+  el.addEventListener('mouseenter',()=>{ cur.style.width='20px'; cur.style.height='20px'; cur.style.background='rgba(255,255,255,0.4)'; cur.style.transform+=` translate(-4px,-4px)`; });
+  el.addEventListener('mouseleave',()=>{ cur.style.width='8px'; cur.style.height='8px'; cur.style.background='var(--white)'; });
+});
+
+// ── NAVBAR SCROLL ──
+window.addEventListener('scroll',()=>{ document.getElementById('navbar').classList.toggle('scrolled', window.scrollY>20); });
+
+// ── HAMBURGER ──
+const ham = document.getElementById('hamburger');
+const mob = document.getElementById('mobileMenu');
+ham.addEventListener('click',()=>{ ham.classList.toggle('open'); mob.classList.toggle('open'); });
+function closeMobile(){ ham.classList.remove('open'); mob.classList.remove('open'); }
+
+// ── SCROLL REVEAL ──
+const obs = new IntersectionObserver(es=>es.forEach(e=>{ if(e.isIntersecting) e.target.classList.add('visible'); }),{threshold:.1});
+document.querySelectorAll('.reveal').forEach(r=>obs.observe(r));
+
+// ── FAQ ACCORDION ──
+function toggleFaq(el){
+  const item=el.parentElement;
+  const ans=item.querySelector('.faq-a');
+  const open=item.classList.contains('open');
+  document.querySelectorAll('.faq-item.open').forEach(i=>{ i.classList.remove('open'); i.querySelector('.faq-a').style.maxHeight='0'; });
+  if(!open){ item.classList.add('open'); ans.style.maxHeight=ans.scrollHeight+'px'; }
+}
+
+// ── DASHBOARD TAB INTERACTIONS ──
+document.querySelectorAll('.tl-tab').forEach(tab=>{
+  tab.addEventListener('click',function(){ this.closest('.tl-tabs').querySelectorAll('.tl-tab').forEach(t=>t.classList.remove('active')); this.classList.add('active'); });
+});
+document.querySelectorAll('.output-tab').forEach(tab=>{
+  tab.addEventListener('click',function(){ this.closest('.output-tabs').querySelectorAll('.output-tab').forEach(t=>t.classList.remove('active')); this.classList.add('active'); });
+});
+document.querySelectorAll('.sidebar-item').forEach(item=>{
+  item.addEventListener('click',function(){ this.closest('.dash-sidebar-section').querySelectorAll('.sidebar-item').forEach(i=>i.classList.remove('active')); this.classList.add('active'); });
+});
+</script>
+</body>
+</html>
